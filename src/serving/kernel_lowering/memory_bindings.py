@@ -198,7 +198,12 @@ class TraceMemoryContext:
         if source.rank != call.rank or source.pool_name != call.pool_name:
             raise ValueError("kernel call and source memory rank disagree")
         spec = call.kernel_spec
-        if (spec.launch is not None and spec.launch.algorithm in (
+        if spec.analytical_model is not None:
+            # Logical operand accounting has no native memory ABI. Preserve
+            # source provenance without selecting GPU cache/tile programs from
+            # the (now retained) semantic variant alone.
+            binding, reason = None, "analytical_logical_payload_native_memory_binding_unavailable"
+        elif (spec.launch is not None and spec.launch.algorithm in (
                 "h200_vllm030_torch213_fp16_external_aggregate_gemm",
                 "h200_vllm030_torch213_fp16_external_aggregate_reduce",
                 "h200_cublaslt129_bf16_external_aggregate_gemm",

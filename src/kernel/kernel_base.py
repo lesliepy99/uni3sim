@@ -95,14 +95,19 @@ class KernelPredictor(ABC):
         if kernel.hardware_id != hardware_id:
             raise ValueError(
                 f"KernelSpec hardware_id={kernel.hardware_id} does not match HWSpec {hardware_id}")
+        if kernel.analytical_model is not None:
+            from src.kernel.analytical.models import resolve_model
+            if method != "roofline" or oracle_input is not None or model_hardware is not None:
+                raise NotImplementedError("unbound analytical model supports Roofline only")
+            return resolve_model(kernel.analytical_model).predict(kernel, hardware)
         from src.kernel.hardware_spec import HWSpec
         if isinstance(hardware, HWSpec) and hardware.roofline_only:
             if method != "roofline":
                 raise NotImplementedError("aggregate hardware profile supports roofline only; native execution services are unknown")
             analytical_transfer = (
                 kernel.kind is KernelKind.COMMUNICATION
-                and kernel.transfer.backend == "analytical_roofline_v1"
-                and (kernel.transfer.link == "roce"
+                and kernel.transfer.backend in ("analytical_roofline_v1", "analytical_d2d_v1")
+                and (kernel.transfer.link in ("roce", "d2d")
                     or kernel.transfer.link == "pcie" and kernel.transfer.traffic_matrix_bytes))
             analytical_transfer = analytical_transfer or (
                 kernel.kind is KernelKind.MEMCPY and kernel.transfer.algorithm == "fpga_staging")
@@ -287,6 +292,10 @@ def prediction_equivalence_fields(kernel_spec: KernelSpec):
     retain their complete contract as their key.
     """
 
+    if kernel_spec.analytical_model is not None:
+        # Native equivalence declarations describe native operator programs;
+        # unbound models retain their complete explicit model/source contract.
+        return None
     attributes = prediction_equivalence_attributes(kernel_spec)
     if kernel_spec.kind is KernelKind.FLASH_ATTN:
         module = import_module("src.kernel.predictors.flash_attn")

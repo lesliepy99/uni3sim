@@ -19,6 +19,9 @@ def kernel_tensor_work(kernel, hardware):
     from src.kernel.kernel_spec import KernelKind
     if kernel.hardware_id != hardware.hardware_id:
         raise ValueError("Tensor work hardware identity mismatch")
+    if kernel.analytical_model is not None:
+        from src.kernel.analytical.models import resolve_model
+        return resolve_model(kernel.analytical_model).resource_usage(kernel, hardware)["tensor_work"]
     if kernel.kind in (KernelKind.VECTOR, KernelKind.MEMCPY, KernelKind.COMMUNICATION):
         return {"availability": "available", "operations_by_role": {},
             "basis": "non-Tensor kernel-kind semantics; scalar/vector and transfer work excluded",
@@ -245,6 +248,9 @@ def kernel_resource_usage(kernel, hardware) -> dict:
     """Export modeled work/traffic and configured HWSpec bandwidths, with units."""
     from src.kernel.kernel_spec import KernelSpec
     from src.kernel.predictors.gemm_block_fp8 import is_block_fp8_gemm, block_fp8_source_traffic, block_fp8_gemm_roofline_work
+    if isinstance(kernel, KernelSpec) and kernel.analytical_model is not None:
+        from src.kernel.analytical.models import resolve_model
+        return resolve_model(kernel.analytical_model).resource_usage(kernel, hardware)
     if isinstance(kernel, KernelSpec) and is_block_fp8_gemm(kernel):
         source = block_fp8_source_traffic(kernel, hardware)
         tensor = kernel_tensor_work(kernel, hardware)
@@ -351,5 +357,6 @@ def kernel_link_usage(kernel, hardware) -> dict:
         "resource_id": transfer.resource_id,
         "participants": list(transfer.participants),
         "payload_bytes": payload, "wire_bytes_per_endpoint": wire_bytes,
-        "capacity_bytes_per_s": hardware.analytical_link_bandwidth_bytes_s(transfer.link),
+        "capacity_bytes_per_s": (transfer.d2d_parameters.bandwidth_bytes_per_s
+            if transfer.d2d_parameters is not None else hardware.analytical_link_bandwidth_bytes_s(transfer.link)),
         "basis": "algorithmic bytes per participating endpoint; excludes packet overhead; configured analytical link bandwidth"}

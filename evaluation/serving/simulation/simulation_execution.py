@@ -718,6 +718,11 @@ def run_single(args) -> dict:
                 "the production runner supports quantized weights only for "
                 "the fixed Kimi-K2.6 contract")
     prefill_hardware = HWSpec(args.hardware_config)
+    from src.serving.deployment.integration_config import load_integration_config
+    integration_file = (file_provenance(args.integration_config)
+        if args.integration_config is not None else None)
+    integration = (load_integration_config(args.integration_config)
+        if args.integration_config is not None else None)
     # Resolve each hardware's own launch-data provenance before scheduler
     # work, including H200's observed LUT despite shared analytical code.
     provenance_hardware_ids = {prefill_hardware.hardware_id}
@@ -1517,7 +1522,7 @@ def run_single(args) -> dict:
                             prefill_hardware.hardware_id,
                             args.collective_backend,
                             args.tensor_all_reduce_profile_sha256,
-                            args.tensor_all_gather_profile_sha256)
+                            args.tensor_all_gather_profile_sha256, integration=integration)
                             + moe_data_collective_configs("main", prefill_hardware.hardware_id,
                                 args.prefill_dp_size * args.prefill_cp_size, args.collective_backend, model=model),
                         pipeline_layer_partition=args.prefill_pp_layer_partition,
@@ -2337,7 +2342,14 @@ def run_single(args) -> dict:
         deployment,
         scheduler_runtime,
     )
+    if integration is not None:
+        require_expected_sha256("integration config", integration_file["sha256"],
+                                file_provenance(args.integration_config)["sha256"])
     payload = {
+        **({"integration": {"config_sha256": integration.config_sha256,
+            "file": integration_file,
+            "config": integration.manifest(), "model_status": "analytical_scenario_not_hardware_validated"}}
+            if integration is not None else {}),
         "version": result_version,
         "backend": args.backend,
         "deployment_id": deployment.deployment_id,

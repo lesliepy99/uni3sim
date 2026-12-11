@@ -105,7 +105,7 @@ _SIMULATION_PREVIEW_FIELDS = (
 
 _SIMULATION_EXPLICIT_FILE_OPTIONS = frozenset({
     "workload", "production-trace", "canonical-requests", "model",
-    "hardware-config", "decode-hardware-config", "additional-colocated-hardware-config",
+    "hardware-config", "decode-hardware-config", "additional-colocated-hardware-config", "integration-config",
     "runtime-memory-policy", "kv-lifecycle-replay", "mtp-acceptance-replay",
     "mtp-draft-token-ids-by-step", "expert-routing-replay", "expert-routing-profile-manifest",
     "host-launch-profile", "scheduler-host-profile", "host-request-path-profile",

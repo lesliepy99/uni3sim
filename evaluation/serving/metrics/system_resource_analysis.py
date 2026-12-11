@@ -964,6 +964,8 @@ def _communication_resource_utilization(
         hardware_id, link, backend = record["contract"]
         if backend == "analytical_roofline_v1":
             timing_status = "projected_analytical_roofline"
+        elif backend == "analytical_d2d_v1":
+            timing_status = "projected_analytical_d2d_scenario"
         elif backend == "protobridge":
             profile_digests = tuple(
                 digest for digest in record[

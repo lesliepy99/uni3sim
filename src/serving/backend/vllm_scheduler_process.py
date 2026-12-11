@@ -62,6 +62,18 @@ _PINNED_PACKAGE_PYTHON_FILE_COUNT = 945
 _PINNED_PACKAGE_PYTHON_MANIFEST_SHA256 = (
     "49a6f51a5e375a3eabb2dee2042c05efa78d7b03c89235787932c94cc0904bdb"
 )
+# Official PyPI x86_64 0.11.0 wheel, audited separately from the historical
+# package above. Wheel SHA256:
+# 3861c75ff2b12e24f6d179ff5c084d791b42ded8675d76c8706697c79f68cd62
+# All _PINNED_SOURCE_HASHES remain mandatory; runtime provenance records the
+# actual complete package manifest rather than relabeling this build.
+_PINNED_PYPI_PACKAGE_PYTHON_MANIFEST_SHA256 = (
+    "bbdb44417f74916986eb0ab4e24998bb6a222c6c2ef57db8a662d77bb14d7aea"
+)
+_ACCEPTED_PACKAGE_PYTHON_MANIFEST_SHA256S = frozenset({
+    _PINNED_PACKAGE_PYTHON_MANIFEST_SHA256,
+    _PINNED_PYPI_PACKAGE_PYTHON_MANIFEST_SHA256,
+})
 
 # These files in the installed 0.11.0 wheel are byte-identical to the source
 # at VLLM_SCHEDULER_SOURCE_COMMIT.  Pinning the control-plane and bootstrap
@@ -783,10 +795,10 @@ def _verify_pinned_vllm_source() -> tuple[Path, str, str]:
             "installed vLLM Python source count differs from the audited "
             f"wheel: expected {_PINNED_PACKAGE_PYTHON_FILE_COUNT}, "
             f"got {package_file_count}")
-    if package_manifest != _PINNED_PACKAGE_PYTHON_MANIFEST_SHA256:
+    if package_manifest not in _ACCEPTED_PACKAGE_PYTHON_MANIFEST_SHA256S:
         raise RuntimeError(
             "installed vLLM Python source manifest differs from the audited "
-            f"wheel: expected {_PINNED_PACKAGE_PYTHON_MANIFEST_SHA256}, "
+            f"wheels: expected one of {sorted(_ACCEPTED_PACKAGE_PYTHON_MANIFEST_SHA256S)}, "
             f"got {package_manifest}")
     for relative_path, expected_hash in _PINNED_SOURCE_HASHES:
         source_path = package_root / relative_path

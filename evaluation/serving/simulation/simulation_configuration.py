@@ -133,12 +133,23 @@ def tensor_collective_configs(
     backend: str,
     all_reduce_profile_sha256: str | None,
     all_gather_profile_sha256: str | None,
+    *, integration=None,
 ) -> tuple[CollectiveConfig, ...]:
     if not isinstance(pool_name, str) or not pool_name:
         raise ValueError("tensor collective pool name must be non-empty")
     if (isinstance(tensor_parallel_size, bool)
             or not isinstance(tensor_parallel_size, int)):
         raise TypeError("tensor parallel size must be an integer")
+    if backend == "analytical_d2d_v1":
+        if (tensor_parallel_size != 2 or integration is None
+                or all_reduce_profile_sha256 is not None or all_gather_profile_sha256 is not None):
+            raise ValueError("D2D requires TP2, an integration config and no vendor profile digests")
+        resource_id = f"d2d:{integration.design_id}:{integration.config_sha256}:fabric"
+        return tuple(CollectiveConfig(operation, "ring", "d2d", "ring", resource_id,
+            backend, integration.config_sha256, integration.parameters)
+            for operation in ("all_reduce", "all_gather"))
+    if integration is not None:
+        raise ValueError("integration requires analytical_d2d_v1")
     if tensor_parallel_size == 1:
         return ()
     if tensor_parallel_size in (2, 4, 8) or (backend == "analytical_roofline_v1" and tensor_parallel_size > 1):
@@ -226,7 +237,7 @@ def bind_tensor_collective_profiles(args, hardware_id: str) -> None:
         args.tensor_all_reduce_profile_sha256,
         args.tensor_all_gather_profile_sha256,
     )
-    if args.collective_backend == "analytical_roofline_v1":
+    if args.collective_backend in ("analytical_roofline_v1", "analytical_d2d_v1"):
         if any(digest is not None for digest in supplied):
             raise ValueError(
                 "analytical Roofline collectives do not accept ProtoBridge "

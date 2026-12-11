@@ -1102,8 +1102,8 @@ def _validate_memory_access_program(program):
     """
     if program.version != "midlayer.memory-access.v1":
         raise ValueError("unsupported memory access version")
-    from src.kernel.hardware_ids import CANONICAL_HARDWARE_IDS
-    if program.hardware_id not in CANONICAL_HARDWARE_IDS:
+    from src.kernel.hardware_ids import canonical_hardware_id
+    if canonical_hardware_id(program.hardware_id) != program.hardware_id:
         raise ValueError("unknown hardware ID")
     symbolic=program_symbolic_extents(program)
     checked=_symbolic_program_projection(program,{name:value.minimum for name,value in symbolic.items()}) if symbolic else program

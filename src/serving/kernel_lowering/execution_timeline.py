@@ -562,6 +562,9 @@ def call_reserved_resource_ids(call) -> Tuple[str, ...]:
         return resources
     if (call.kernel_spec.kind is KernelKind.COMMUNICATION
             and transfer is not None):
+        if transfer.link == "d2d":
+            return tuple(f"communication:{transfer.resource_id}:endpoint:{rank}"
+                for rank in transfer.participants) + (f"communication:fabric:{transfer.resource_id}",)
         if transfer.traffic_matrix_bytes:
             from src.kernel.predictors.communication import direct_switch_collective_logical_work
             work = direct_switch_collective_logical_work(call.kernel_spec)

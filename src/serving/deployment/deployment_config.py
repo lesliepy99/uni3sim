@@ -5,6 +5,7 @@ import math
 from typing import Optional, Tuple
 
 from src.kernel.hardware_ids import canonical_hardware_id
+from src.kernel.d2d import D2DParameters, validate_d2d_contract
 from src.serving.kv_cache.kv_cache_config import KVCacheConfig
 from src.serving.parallelism.parallel_config import ParallelConfig
 
@@ -45,6 +46,7 @@ class CollectiveConfig:
     resource_id: str
     backend: str
     backend_config_sha256: Optional[str] = None
+    d2d_parameters: Optional[D2DParameters] = None
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -59,6 +61,7 @@ class CollectiveConfig:
             value = getattr(self, field_name)
             object.__setattr__(self, field_name, value.strip().lower())
         object.__setattr__(self, "resource_id", self.resource_id.strip())
+        validate_d2d_contract(self)
         if self.operation in ("all_reduce", "all_gather"):
             if self.operation == "all_reduce":
                 collective_layouts = {
@@ -102,10 +105,10 @@ class CollectiveConfig:
         if self.operation in ("all_gatherv", "reduce_scatterv") and (
                 self.backend != "analytical_roofline_v1" or self.link == "roce"):
             raise ValueError("variable collectives require an analytical direct pairwise fabric")
-        if self.backend not in ("analytical_roofline_v1", "protobridge"):
+        if self.backend not in ("analytical_roofline_v1", "protobridge", "analytical_d2d_v1"):
             raise ValueError(
-                "collective backend must be analytical_roofline_v1 or "
-                "protobridge")
+                "collective backend must be analytical_roofline_v1, "
+                "protobridge or analytical_d2d_v1")
         if self.backend_config_sha256 is not None:
             digest = self.backend_config_sha256
             if (not isinstance(digest, str)
@@ -129,6 +132,8 @@ class CollectiveConfig:
                 raise ValueError(
                     "analytical Roofline collective does not accept a backend "
                     "config SHA256")
+        elif self.backend == "analytical_d2d_v1":
+            validate_d2d_contract(self)
         elif self.backend == "protobridge":
             if self.link not in ("nvlink", "metaxlink", "hccs"):
                 raise ValueError(

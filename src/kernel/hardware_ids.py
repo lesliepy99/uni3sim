@@ -1,6 +1,11 @@
 """Canonical hardware identifiers and the sole legacy-read alias map."""
 
 from typing import Dict
+import re
+
+
+def is_chiplet_id(value):
+    return isinstance(value, str) and re.fullmatch(r"chiplet_[a-z0-9][a-z0-9_]*", value) is not None
 
 
 CANONICAL_HARDWARE_IDS = frozenset({
@@ -44,7 +49,7 @@ def canonical_hardware_id(value: str) -> str:
     normalized = value.strip().lower().replace(" ", "_")
     if normalized in LEGACY_HARDWARE_ID_ALIASES:
         return LEGACY_HARDWARE_ID_ALIASES[normalized]
-    elif normalized in CANONICAL_HARDWARE_IDS:
+    elif normalized in CANONICAL_HARDWARE_IDS or is_chiplet_id(normalized):
         return normalized
     else:
         raise ValueError(f"unknown hardware_id: {value!r}")

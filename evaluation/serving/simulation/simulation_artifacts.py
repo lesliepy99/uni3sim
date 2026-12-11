@@ -645,6 +645,7 @@ def build_execution_provenance(
             for path in args.additional_colocated_hardware_config
         ),
     }
+    from src.kernel.chiplet import LIMITATIONS as chiplet_limitations
     launch_data = launch_data_provenance(hardware_ids, repository_root=ROOT)
     if args.prediction_method in (
             "midlayer", "roofline", "roofline_span_floor"):
@@ -667,7 +668,7 @@ def build_execution_provenance(
             protobridge_profiles["send_recv"] = (
                 development_profile_config_sha256(
                     hardware_ids[0], "send_recv", link=p2p_link))
-        if args.collective_backend == "analytical_roofline_v1":
+        if args.collective_backend in ("analytical_roofline_v1", "analytical_d2d_v1"):
             pass
         elif args.collective_backend == "protobridge":
             tensor_parallel_sizes = [args.prefill_tp_size]
@@ -692,6 +693,14 @@ def build_execution_provenance(
                     "profile_sha256_by_operation": protobridge_profiles,
                 },
             }
+        elif args.collective_backend == "analytical_d2d_v1":
+            from src.serving.deployment.integration_config import load_integration_config
+            integration = load_integration_config(args.integration_config)
+            predictor_inputs = {"d2d": {"backend": args.collective_backend,
+                "config_sha256": integration.config_sha256,
+                "file": file_provenance(args.integration_config),
+                "config": integration.manifest(),
+                "scope": "error-free two-rank aggregate ring; no packet, memory-service or physical accuracy claim"}}
         else:
             predictor_inputs = None
     elif args.prediction_method == "pipeweave":
@@ -812,6 +821,11 @@ def build_execution_provenance(
         },
         "prediction_method": args.prediction_method,
         "external_predictor_inputs": predictor_inputs,
+        **({"analytical_chiplet_models": {
+            key: {"model": hardware.chiplet_model, "parameter_source": hardware.parameter_source,
+                "limitations": list(chiplet_limitations)}
+            for key, hardware in hardware_by_id.items() if getattr(hardware, "chiplet_model", None)}}
+            if any(getattr(hardware, "chiplet_model", None) for hardware in hardware_by_id.values()) else {}),
     }
 
 
@@ -862,6 +876,11 @@ def launch_data_provenance(hardware_ids: tuple[str, ...], *, repository_root: Pa
     for hardware_id in hardware_ids:
         # Each hardware owns its observed LUT. H200 may share analytical
         # launch code with A800, but its injected choices use H200 data.
+        from src.kernel.chiplet import is_chiplet_id, MODEL
+        if is_chiplet_id(hardware_id):
+            launch_data[hardware_id] = {"status": "unavailable_analytical_chiplet", "model": MODEL,
+                "reason": "hypothetical chiplet has no measured native launch data"}
+            continue
         launch_data[hardware_id] = directory_provenance(
             repository_root / "launch_data" / hardware_id,
             allowed_suffixes=(".json", ".zst"),

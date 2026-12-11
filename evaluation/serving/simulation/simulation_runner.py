@@ -417,9 +417,11 @@ def _parse_args(argv=None):
     )
     parser.add_argument(
         "--collective-backend",
-        choices=("analytical_roofline_v1", "protobridge"),
+        choices=("analytical_roofline_v1", "protobridge", "analytical_d2d_v1"),
         default=None,
     )
+    parser.add_argument("--integration-config", type=Path,
+        help="versioned two-die physical integration; requires analytical_d2d_v1")
     parser.add_argument("--tensor-all-reduce-profile-sha256")
     parser.add_argument("--tensor-all-gather-profile-sha256")
     parser.add_argument(
@@ -992,6 +994,11 @@ def _parse_args(argv=None):
             parser.error("Ascend0.18 source requires CPU0.11 colocated BF16 dense Qwen3/Llama TP1/TP2 EP-off or validated Qwen3-MoE TP=EP2; PP1 MTP-off FULL/eager and matching greedy source")
     elif args.symbolic_forward_source == "cuda_eager_inplace" and args.vllm_scheduler_version == "0.11.0":
         symbolic_model = load_model_config(args.model)
+        from src.kernel.chiplet import is_chiplet_id
+        chiplet_dense = (is_chiplet_id(_cli_hardware_id(args.hardware_config, HWSpec))
+            and args.integration_config is not None and args.collective_backend == "analytical_d2d_v1"
+            and symbolic_model.compute_dtype == symbolic_model.weight_dtype == "bf16"
+            and symbolic_model.model_type in ("qwen3", "llama") and not symbolic_model.num_experts)
         metax024 = (_cli_hardware_id(args.hardware_config, HWSpec) == "metax_c500"
             and ((symbolic_model.model_type in ("qwen3", "llama") and not symbolic_model.num_experts
             and symbolic_model.compute_dtype == "bf16" and args.deployment == "colocated"
@@ -1015,7 +1022,7 @@ def _parse_args(argv=None):
                 or symbolic_model.compute_dtype not in ("bf16", "fp16") or symbolic_model.weight_dtype != symbolic_model.compute_dtype
                 or (symbolic_model.compute_dtype == "fp16" and symbolic_model.model_type != "qwen3")
                 or (args.expert_routing_policy is not None and not moe011)
-                or (_cli_hardware_id(args.hardware_config, HWSpec) != "nvidia_a800" and not metax024
+                or (_cli_hardware_id(args.hardware_config, HWSpec) != "nvidia_a800" and not metax024 and not chiplet_dense
                     and not (_cli_hardware_id(args.hardware_config, HWSpec) == "nvidia_h200"
                         and (not symbolic_model.num_experts or _vllm011_colocated_ep2_cli_scope(args, symbolic_model))
                         and symbolic_model.compute_dtype == "bf16"
@@ -1359,7 +1366,7 @@ def _parse_args(argv=None):
     )
     if args.collective_backend is None:
         args.collective_backend = "protobridge"
-    if args.collective_backend == "analytical_roofline_v1":
+    if args.collective_backend in ("analytical_roofline_v1", "analytical_d2d_v1"):
         if any(digest is not None for digest in supplied_collective_profiles):
             parser.error(
                 "analytical Roofline collectives do not accept ProtoBridge "
@@ -2003,6 +2010,38 @@ def _parse_args(argv=None):
             or args.symbolic_forward_source != "cuda_eager_inplace"
             or args.launch_policy != "analytical_launch"):
         parser.error("BF16 expert reference requires vLLM0.30 CUDA analytical source")
+    from src.kernel.chiplet import is_chiplet_id
+    if is_chiplet_id(_cli_hardware_id(args.hardware_config, HWSpec)):
+        custom_model = load_model_config(args.model)
+        if (args.integration_config is None or args.runtime_memory_policy is None or args.num_kv_blocks is not None
+                or args.symbolic_forward_source != "cuda_eager_inplace"
+                or custom_model.compute_dtype != "bf16" or custom_model.weight_dtype != "bf16"
+                or custom_model.model_type not in ("qwen3", "llama") or custom_model.num_experts):
+            parser.error("chiplet v1 requires BF16 dense source, explicit D2D integration and runtime memory budget; debug block counts are excluded")
+    if args.integration_config is not None or args.collective_backend == "analytical_d2d_v1":
+        from src.serving.deployment.integration_config import load_integration_config
+        from src.kernel.chiplet import is_chiplet_id
+        model = load_model_config(args.model)
+        if (args.integration_config is None or args.collective_backend != "analytical_d2d_v1"
+                or args.backend != "vllm" or args.deployment != "colocated"
+                or args.prefill_tp_size != 2 or args.prefill_pp_size != 1
+                or args.prefill_dp_size != 1 or args.prefill_cp_size != 1
+                or args.additional_colocated_hardware_config or args.decode_hardware_config is not None
+                or args.enable_expert_parallel or model.num_experts
+                or args.symbolic_forward_source != "cuda_eager_inplace"
+                or args.graph_mode != "NONE" or args.serving_timing_mode != "device_only"
+                or args.execution_mode != "reference"
+                or args.scheduler_pipeline_depth != 1 or args.vllm_async_scheduling
+                or args.enable_prefix_caching or args.kv_lifecycle_replay is not None
+                or args.launch_policy != "analytical_launch"
+                or args.prediction_method != "roofline" or args.vllm_scheduler_version != "0.11.0"
+                or (_cli_hardware_id(args.hardware_config, HWSpec) != "nvidia_a800"
+                    and not is_chiplet_id(_cli_hardware_id(args.hardware_config, HWSpec)))):
+            parser.error("D2D v1 requires an integration config, native vLLM0.11 A800 or analytical chiplet dense colocated TP2/PP1/DP1/CP1, eager device-only analytical roofline")
+        try:
+            load_integration_config(args.integration_config)
+        except (OSError, ValueError, TypeError) as exc:
+            parser.error(str(exc))
     return args
 
 
