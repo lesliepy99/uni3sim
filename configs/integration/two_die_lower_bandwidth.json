@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "design_id": "two_die_reference",
+  "chiplets": [
+    {
+      "die_id": "compute0",
+      "rank": 0
+    },
+    {
+      "die_id": "compute1",
+      "rank": 1
+    }
+  ],
+  "fabric": {
+    "kind": "two_die_full_duplex",
+    "bandwidth_bytes_per_s": 20000000000,
+    "one_way_latency_ns": 20,
+    "startup_latency_ns": 0
+  },
+  "provenance": {
+    "source_kind": "analytical_scenario",
+    "description": "Two identical compute dies with private local HBM; illustrative effective payload link parameters, not a measured package."
+  }
+}

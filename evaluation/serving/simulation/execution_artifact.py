@@ -59,7 +59,9 @@ DEVELOPMENT_PROTOBRIDGE_TIMING_STATUS = (
 UNSUPPORTED_A800_ANALYTICAL_LAUNCH_STATUS = (
     "unsupported_a800_analytical_launch"
 )
+ANALYTICAL_CHIPLET_TIMING_STATUS = "projected_analytical_chiplet_scenario"
 _PERFORMANCE_TIMING_STATUSES = {
+    ANALYTICAL_CHIPLET_TIMING_STATUS,
     PROJECTED_PERFORMANCE_TIMING_STATUS,
     DEVELOPMENT_PROTOBRIDGE_TIMING_STATUS,
     UNSUPPORTED_A800_ANALYTICAL_LAUNCH_STATUS,
@@ -99,6 +101,9 @@ def performance_timing_status(
     if not isinstance(uses_development_protobridge, bool):
         raise TypeError(
             "uses_development_protobridge must be boolean")
+    from src.kernel.chiplet import is_chiplet_id
+    if any(is_chiplet_id(value) for value in normalized_hardware_ids):
+        return ANALYTICAL_CHIPLET_TIMING_STATUS
     if uses_development_protobridge:
         return DEVELOPMENT_PROTOBRIDGE_TIMING_STATUS
     if (launch_policy == "analytical_launch"
@@ -2566,7 +2571,11 @@ def _kernel_spec_manifest(
         "transfer": transfer,
         "attributes": _json_value(spec.attributes, "kernel attributes"),
     }
-    if include_execution_support:
+    if spec.analytical_model is not None:
+        from src.kernel.analytical.models import resolve_model
+        manifest["analytical_model"] = spec.analytical_model
+        manifest["analytical_work"] = resolve_model(spec.analytical_model).work_manifest(spec)
+    if include_execution_support or spec.analytical_model is not None:
         manifest.update({
             "execution_support": spec.execution_support,
             "unsupported_reason": spec.unsupported_reason,
@@ -2627,6 +2636,8 @@ def _physical_transfer_manifest(
         "backend": transfer.backend,
         "resource_id": transfer.resource_id,
         "backend_config_sha256": transfer.backend_config_sha256,
+        **({"d2d_parameters": asdict(transfer.d2d_parameters)}
+            if transfer.d2d_parameters is not None else {}),
     }
 
 
@@ -2649,6 +2660,8 @@ def _communication_transfer_from_node(node) -> dict[str, object]:
         "backend": attributes["backend"],
         "resource_id": attributes["resource_id"],
         "backend_config_sha256": attributes["backend_config_sha256"],
+        **({"d2d_parameters": dict(attributes["d2d_parameters"])}
+            if "d2d_parameters" in attributes else {}),
     }
 
 

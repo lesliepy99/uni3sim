@@ -2414,6 +2414,8 @@ class ForwardCollectiveGroup:
             dtype=tensor.dtype, rank=self.participants[0], attributes={
                 "algorithm": config.algorithm, "backend": config.backend,
                 "backend_config_sha256": config.backend_config_sha256,
+                **({"d2d_parameters": asdict(config.d2d_parameters)}
+                    if config.d2d_parameters is not None else {}),
                 "bytes": prod(tensor.shape) * tensor.view.element_bytes,
                 "bytes_semantics": "per_rank_input", "direction": "collective",
                 "link": config.link, "topology": config.topology,

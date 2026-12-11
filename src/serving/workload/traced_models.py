@@ -16,6 +16,8 @@ No torch import, real tensor allocation, CUDA access or numerical forward.
 """
 
 from contextlib import contextmanager
+from src.kernel.chiplet import is_chiplet_id
+
 import weakref
 
 from src.kernel.memory_access import MemoryAllocation
@@ -8370,7 +8372,11 @@ def trace_dense_parallel_forward(model, step, pool, *, input_ids, positions,
                                  cast_logits=False, graph_inputs=None, fa3_full_aot_source=None):
     from .graph_padding import VLLMDenseGraphInputs
     config = pool.parallel_plan.config
-    if (pool.hardware_id not in ("nvidia_a800", "nvidia_h200", "metax_c500", "ascend_910b")
+    chiplet_source = (is_chiplet_id(pool.hardware_id) and model_execution_version == "vllm_0_11_0"
+        and model.compute_dtype == model.weight_dtype == "bf16" and not model.num_experts
+        and config.tensor_parallel_size == 2 and source_profile == "cuda_eager_inplace"
+        and graph_token_shape is None and graph_inputs is None)
+    if (pool.hardware_id not in ("nvidia_a800", "nvidia_h200", "metax_c500", "ascend_910b") and not chiplet_source
             or len(pool.ranks) < 2 or len(pool.ranks) != config.tensor_parallel_size
             or config.enable_expert_parallel
             or any(value != 1 for value in (config.pipeline_parallel_size,
@@ -10020,7 +10026,7 @@ def _trace_dense_forward(model, step, *, input_ids, positions, slot_mapping,
             hardware_id != "metax_c500" or (model.num_experts and not masked_moe) or model.compute_dtype != "bf16"
             or model.weight_dtype != "bf16" or model_type not in (Qwen3Model, LlamaModel)):
         raise NotImplementedError("vLLM0.24 dense model source requires C500 homogeneous BF16 Qwen3 or Llama")
-    masked_source = ((model_execution_version == "vllm_0_11_0" and hardware_id in ("nvidia_a800", "nvidia_h200"))
+    masked_source = ((model_execution_version == "vllm_0_11_0" and (hardware_id in ("nvidia_a800", "nvidia_h200") or is_chiplet_id(hardware_id)))
         or (model_execution_version == "vllm_0_24_0" and hardware_id == "metax_c500")
         or (model_execution_version == "vllm_0_18_0" and hardware_id == "ascend_910b"))
     masked_tp2 = (masked_source
@@ -10060,7 +10066,7 @@ def _trace_dense_forward(model, step, *, input_ids, positions, slot_mapping,
         allow_unknown_input_ids=(model_type in (Qwen3Model, LlamaModel)
             and (not model.num_experts or masked_moe or (static_moe and model_execution_version == "vllm_0_30_0" and group is None))
             and (group is None or (not fused_embedding and len(group.traces) == 2
-                and ((model_execution_version == "vllm_0_11_0" and hardware_id in ("nvidia_a800", "nvidia_h200"))
+                and ((model_execution_version == "vllm_0_11_0" and (hardware_id in ("nvidia_a800", "nvidia_h200") or is_chiplet_id(hardware_id)))
                     or (model_execution_version in ("vllm_0_24_0", "vllm_0_30_0") and hardware_id == "metax_c500")
                     or (model_execution_version == "vllm_0_18_0" and hardware_id == "ascend_910b"))))
             and (graph_token_shape is None or masked_tp2 or plain_tp1_capture)
@@ -11614,6 +11620,19 @@ def build_symbolic_workload(step, model, deployment, *, launch_policy, runtime_i
             raise TypeError("symbolic workload requires normalized cache events")
     pool = deployment.worker_pools[step.pool_name]
     parallel = pool.parallel_plan.config
+    chiplet_dense = is_chiplet_id(pool.hardware_id)
+    if chiplet_dense and (runtime_inputs.model_execution_version != "vllm_0_11_0"
+            or runtime_inputs.symbolic_forward_source != "cuda_eager_inplace"
+            or runtime_inputs.target_sampling_source != "vllm_0_11_plain_greedy_bf16"
+            or model.model_type not in ("qwen3", "llama") or model.num_experts
+            or model.compute_dtype != "bf16" or model.weight_dtype != "bf16"
+            or deployment.mode != "colocated" or len(deployment.worker_pools) != 1
+            or parallel.tensor_parallel_size != 2 or not parallel.is_rank_local
+            or parallel.pipeline_parallel_size != 1 or parallel.enable_expert_parallel
+            or runtime_inputs.graph_execution.enabled or launch_policy != "analytical_launch"
+            or any(event.action not in (KVCacheAction.ALLOCATE, KVCacheAction.RELEASE,
+                KVCacheAction.HIT, KVCacheAction.MISS) for event in kv_cache_events)):
+        raise NotImplementedError("chiplet source v1 requires eager colocated BF16 dense TP2, PP/CP/SP/DP1, no offload or MTP")
     versioned_moe_source = (runtime_inputs.model_execution_version in ("vllm_0_11_0", "vllm_0_18_0", "vllm_0_24_0")
         and runtime_inputs.symbolic_forward_source == ("vllm_ascend_eager" if runtime_inputs.model_execution_version == "vllm_0_18_0" else "cuda_eager_inplace") and model.model_type == "qwen3_moe"
         and deployment.mode == "colocated" and len(deployment.worker_pools) == 1
@@ -11687,7 +11706,7 @@ def build_symbolic_workload(step, model, deployment, *, launch_policy, runtime_i
             and not parallel.enable_expert_parallel)
         h200_moe = (pool.hardware_id == "nvidia_h200" and model.model_type == "qwen3_moe"
             and moe_ep2 and deployment.mode == "colocated" and len(deployment.worker_pools) == 1)
-        if ((pool.hardware_id != "nvidia_a800" and not h200_dense and not h200_moe) or model.model_type not in ("qwen3", "llama", "qwen3_moe")
+        if ((pool.hardware_id != "nvidia_a800" and not h200_dense and not h200_moe and not chiplet_dense) or model.model_type not in ("qwen3", "llama", "qwen3_moe")
                 or (deployment.mode != "colocated" and not (dense_disagg or moe_disagg)) or (parallel.enable_expert_parallel and not moe_ep2)
                 or (parallel.pipeline_parallel_size > 1 and not dense_pipeline)
                 or (model.model_type == "qwen3_moe" and ((runtime_inputs.graph_execution.enabled and not moe_capture)
@@ -11811,7 +11830,7 @@ def build_symbolic_workload(step, model, deployment, *, launch_policy, runtime_i
         # the fused TP branch still needs actual IDs for shard ownership.
         shape_only_embedding = ((parallel.tensor_parallel_size == 1 and len(pool.ranks) == 1)
             or (parallel.tensor_parallel_size == 2 and len(pool.ranks) == 2
-                and ((runtime_inputs.model_execution_version == "vllm_0_11_0" and pool.hardware_id in ("nvidia_a800", "nvidia_h200"))
+                and ((runtime_inputs.model_execution_version == "vllm_0_11_0" and (pool.hardware_id in ("nvidia_a800", "nvidia_h200") or chiplet_dense))
                     or (runtime_inputs.model_execution_version in ("vllm_0_24_0", "vllm_0_30_0") and pool.hardware_id == "metax_c500")
                     or (runtime_inputs.model_execution_version == "vllm_0_18_0" and pool.hardware_id == "ascend_910b"))))
         shape_only_moe = (model.model_type == "qwen3_moe" and parallel.tensor_parallel_size == 1
@@ -11839,7 +11858,7 @@ def build_symbolic_workload(step, model, deployment, *, launch_policy, runtime_i
                 and pool.hardware_id == "nvidia_h200"
                 and runtime_inputs.model_execution_version == "vllm_0_30_0")
                 or (parallel.tensor_parallel_size in (1, 2)
-                and ((runtime_inputs.model_execution_version == "vllm_0_11_0" and pool.hardware_id in ("nvidia_a800", "nvidia_h200"))
+                and ((runtime_inputs.model_execution_version == "vllm_0_11_0" and (pool.hardware_id in ("nvidia_a800", "nvidia_h200") or chiplet_dense))
                     or (runtime_inputs.model_execution_version == "vllm_0_24_0" and pool.hardware_id == "metax_c500")
                     or (runtime_inputs.model_execution_version == "vllm_0_18_0" and pool.hardware_id == "ascend_910b"))))
             # The Scheduler already resolved prefix hits/misses and supplies
@@ -12258,7 +12277,7 @@ def build_symbolic_workload(step, model, deployment, *, launch_policy, runtime_i
             source_prompt_lengths=source_prompt_lengths,
             source_profile=runtime_inputs.symbolic_forward_source, target_sampling_source=runtime_inputs.target_sampling_source,
             **source_program_arguments))
-    if (deployment.mode not in ("colocated", "pd_disagg") or pool.hardware_id not in ("nvidia_a800", "nvidia_h200", "metax_c500", "ascend_910b")
+    if (deployment.mode not in ("colocated", "pd_disagg") or (pool.hardware_id not in ("nvidia_a800", "nvidia_h200", "metax_c500", "ascend_910b") and not chiplet_dense)
             or len(pool.ranks) != parallel.tensor_parallel_size
             or (parallel.enable_expert_parallel and model.model_type != "qwen3_moe")
             or any(value != 1 for value in (parallel.pipeline_parallel_size, parallel.sequence_parallel_size,

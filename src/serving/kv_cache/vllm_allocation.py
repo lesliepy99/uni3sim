@@ -134,6 +134,12 @@ class VLLMKVAllocation:
     def __post_init__(self) -> None:
         expected_identity = _pinned_allocator_identity(self.version)
         for name, expected in expected_identity.items():
+            if name == "package_python_manifest_sha256" and self.version == "0.11.0":
+                # The Scheduler verifies critical files, file count and one
+                # of the two previously audited complete wheel manifests.
+                from src.serving.backend.vllm_scheduler_process import _ACCEPTED_PACKAGE_PYTHON_MANIFEST_SHA256S
+                if self.package_python_manifest_sha256 in _ACCEPTED_PACKAGE_PYTHON_MANIFEST_SHA256S:
+                    continue
             if getattr(self, name) != expected:
                 raise ValueError(
                     f"native vLLM KV allocation {name} disagrees with the "

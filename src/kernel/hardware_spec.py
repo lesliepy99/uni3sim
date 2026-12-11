@@ -738,10 +738,19 @@ def _validate_top_level_config(cfg):
     if not isinstance(cfg, dict):
         raise ValueError("hardware config root must be a mapping")
     _require_exact_fields("hardware config", cfg, _TOP_LEVEL_FIELDS)
+    from src.kernel.chiplet import is_chiplet_id, MODEL
+    custom = is_chiplet_id(cfg["hardware_id"])
+    features = cfg["features"]
+    if custom or isinstance(features, dict) and "chiplet_model" in features:
+        if (not custom or not isinstance(features, dict)
+                or set(features) != {"kernel_memory_model", "kernel_dtype", "parameter_source", "chiplet_model", "async_output_release"}
+                or features["kernel_memory_model"] != "roofline" or features["kernel_dtype"] != "bf16"
+                or features["chiplet_model"] != MODEL or features["async_output_release"] != "self" or cfg["interconnect"]):
+            raise ValueError("custom chiplet IDs require an explicit BF16 chiplet Roofline profile and external integration fabric")
     if (isinstance(cfg["features"], dict) and "kernel_memory_model" in cfg["features"]
             and cfg["features"]["kernel_memory_model"] == "roofline"):
         _require_fields_with_optional("roofline features", cfg["features"],
-            {"kernel_memory_model", "kernel_dtype", "parameter_source"}, {"fpga_execution", "gpu_vector_memory_only"})
+            {"kernel_memory_model", "kernel_dtype", "parameter_source"}, {"fpga_execution", "gpu_vector_memory_only", "chiplet_model", "async_output_release"})
         if "gpu_vector_memory_only" in cfg["features"]:
             if (cfg["hardware_id"] not in ("hygon_bw1100", "nvidia_rtx_pro_5500")
                     or type(cfg["features"]["gpu_vector_memory_only"]) is not bool):
@@ -11114,6 +11123,8 @@ class HWSpec:
         self.hardware_id = canonical_hardware_id(cfg["hardware_id"])
         self.kernel_dtype = cfg["features"]["kernel_dtype"]
         self.parameter_source = cfg["features"]["parameter_source"]
+        self.chiplet_model = cfg["features"].get("chiplet_model")
+        self.async_output_release = cfg["features"].get("async_output_release")
         self.gpu_vector_memory_only = (cfg["features"]["gpu_vector_memory_only"]
             if "gpu_vector_memory_only" in cfg["features"] else False)
         self.fpga_execution = (dict(cfg["features"]["fpga_execution"])
@@ -11132,6 +11143,14 @@ class HWSpec:
             self._role_map[resource.role] = resource
         if not {"compute_tensor", "dram"}.issubset(self._role_map):
             raise ValueError("aggregate roofline profile requires tensor and DRAM resources")
+        if self.chiplet_model is not None:
+            from src.kernel.chiplet import ROLES
+            if set(self._role_map) != {*ROLES, "dram"}:
+                raise ValueError("chiplet v1 requires all six explicit compute roles and DRAM, without cache resources")
+            for resource in self.resources:
+                if (not math.isfinite(resource.capacity) or resource.capacity <= 0 or resource.total_units != 1
+                        or resource.type != ("memory" if resource.role == "dram" else "compute")):
+                    raise ValueError("chiplet resources require one aggregate instance with finite positive per-chiplet capacity")
         if self.hardware_id == "intel_agmf039r47":
             if self.fpga_execution is None:
                 raise ValueError("Intel FPGA requires its programmed execution parameters")

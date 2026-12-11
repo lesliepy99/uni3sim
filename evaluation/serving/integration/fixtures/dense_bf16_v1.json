@@ -1,0 +1,1846 @@
+{
+  "model": "dense_bf16_roofline_v1",
+  "origin": "Frozen before structural refactor from successful native TP2 reference run; work counts are v1 analytical assumptions, not calibrated hardware truth.",
+  "cases": [
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_ids",
+          "tensor_parallel_rank": 0,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "int32",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 1024,
+          "hidden": 2560,
+          "rows": 1024
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 13312,
+        "read_bytes": 4096,
+        "write_bytes": 9216
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "gather_factor": 1,
+          "index_bytes": 8,
+          "index_count": 1024,
+          "index_select_source": "vllm_0_11_embedding",
+          "launch_policy": "analytical_launch",
+          "materialized_output": true,
+          "scattered": true,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "gather",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2621440,
+          "hidden": 2560,
+          "rows": 1024,
+          "source_rows": 75968
+        },
+        "variant": "embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 5251072,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_output",
+          "tensor_parallel_rank": 0,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2621440,
+          "hidden": 2560,
+          "rows": 1024
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 2621440,
+        "read_bytes": 5243904,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 2560,
+          "rows": 1024
+        },
+        "variant": "rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 7865344,
+        "compute_reduction": 2620416,
+        "compute_fma": 0,
+        "compute_sfu": 1024,
+        "compute_alu": 0,
+        "read_bytes": 5248000,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2560,
+          "m": 1024,
+          "n": 3072
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 16106127360,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 20971520,
+        "write_bytes": 6291456
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "input_group_stride_elements": 3072,
+          "input_materialization": "grouped_strided_to_contiguous",
+          "input_outer_groups": 1024,
+          "input_row_stride_elements": 128,
+          "input_rows_per_group": 16,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "operation": "copy",
+          "reads": 1,
+          "writes": 1,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "elementwise",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2097152
+        },
+        "variant": "elementwise"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 4194304,
+        "write_bytes": 4194304
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 128,
+          "rows": 16384
+        },
+        "variant": "rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 6307840,
+        "compute_reduction": 2080768,
+        "compute_fma": 0,
+        "compute_sfu": 16384,
+        "compute_alu": 0,
+        "read_bytes": 4194560,
+        "write_bytes": 4194304
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "input_group_stride_elements": 3072,
+          "input_materialization": "grouped_strided_to_contiguous",
+          "input_outer_groups": 1024,
+          "input_row_stride_elements": 128,
+          "input_rows_per_group": 4,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "operation": "copy",
+          "reads": 1,
+          "writes": 1,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "elementwise",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 524288
+        },
+        "variant": "elementwise"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 1048576,
+        "write_bytes": 1048576
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 128,
+          "rows": 4096
+        },
+        "variant": "rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 1576960,
+        "compute_reduction": 520192,
+        "compute_fma": 0,
+        "compute_sfu": 4096,
+        "compute_alu": 0,
+        "read_bytes": 1048832,
+        "write_bytes": 1048576
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_rope_program": "vllm_fused_rotary",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "rotary",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2621440,
+          "head_dim": 128,
+          "num_kv_heads": 4,
+          "num_query_heads": 16,
+          "seq_len": 1024
+        },
+        "variant": "rotary"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 7864320,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 5513216,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "cache_head_layout": "nhd",
+          "cache_layout": "paged",
+          "cache_storage_matches_input": true,
+          "kv_cache_dtype": "auto",
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "slot_mapping_all_valid": true,
+          "slot_mapping_scope": "declared_logical_pool_not_native_physical_pages",
+          "source_input_layout": "unit_final_stride",
+          "vector_copy_base_alignment_bytes": 16,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "kv_update",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 524288,
+          "head_dim": 128,
+          "num_kv_heads": 4,
+          "seq_len": 1024
+        },
+        "variant": "paged_kv_cache"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 2105344,
+        "write_bytes": 2097152
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "causal": true,
+          "fa_eff_mfrac": 1.0,
+          "fa_ksteps": null,
+          "graph_runtime_mode": "NONE",
+          "kv_dist": "uniform",
+          "kv_layout": "paged_varlen",
+          "kv_lens": [
+            512,
+            512
+          ],
+          "launch_policy": "analytical_launch",
+          "q_lens": [
+            512,
+            512
+          ],
+          "source_component": "symbolic_gqa_mathematical",
+          "source_model_execution_version": "vllm_0_11_0",
+          "source_output_rows": 1024,
+          "split_policy": "serving",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "flash_attn",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "batch": 2,
+          "head_dim": 128,
+          "kv_len": 512,
+          "num_kv_heads": 4,
+          "num_query_heads": 16,
+          "q_len": 512
+        },
+        "variant": "prefill"
+      },
+      "expected": {
+        "compute_tensor": 2151677952,
+        "compute_vector": 14704640,
+        "compute_reduction": 8404992,
+        "compute_fma": 0,
+        "compute_sfu": 4202496,
+        "compute_alu": 0,
+        "read_bytes": 6291456,
+        "write_bytes": 4194304
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2048,
+          "m": 1024,
+          "n": 2560
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 10737418240,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 14680064,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 2560,
+          "rows": 1024
+        },
+        "variant": "add_rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 10486784,
+        "compute_reduction": 2620416,
+        "compute_fma": 0,
+        "compute_sfu": 1024,
+        "compute_alu": 0,
+        "read_bytes": 10490880,
+        "write_bytes": 10485760
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2560,
+          "m": 1024,
+          "n": 9728
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 51002736640,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 55050240,
+        "write_bytes": 19922944
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "activation",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 4980736,
+          "intermediate": 4864,
+          "tok": 1024
+        },
+        "variant": "silu"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 19922944,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 9961472,
+        "compute_alu": 0,
+        "read_bytes": 19922944,
+        "write_bytes": 9961472
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 4864,
+          "m": 1024,
+          "n": 2560
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 25501368320,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 34865152,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "operation": "cast_int32_int64",
+          "reads": 1,
+          "tensor_iterator_source": "aten_advanced_indexing_long",
+          "writes": 1,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "int32",
+        "kind": "elementwise",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2
+        },
+        "variant": "elementwise"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 8,
+        "write_bytes": 16
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "index_source": "query_start_loc_int32_to_int64",
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "selected_indices": [
+            511,
+            1023
+          ],
+          "source_component": "vllm_0_11_symbolic_logits_boundary",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 5120,
+          "hidden": 2560,
+          "rows": 2,
+          "source_rows": 1024
+        },
+        "variant": "vllm_logits_row_select"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 10256,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "lm_head",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2560,
+          "m": 2,
+          "n": 75968
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 777912320,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 388966400,
+        "write_bytes": 303872
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_component": "vllm_0_11_symbolic_logits_boundary",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 303872,
+          "rows": 2,
+          "tensor_parallel_size": 2,
+          "vocab": 151936
+        },
+        "variant": "vllm_logits_gather_reorder"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 607744,
+        "write_bytes": 607744
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "copy_input_contiguous": true,
+          "launch_policy": "analytical_launch",
+          "sampling_source": "vllm_0_11_plain_sampler_bf16",
+          "source_component": "vllm_0_11_symbolic_plain_greedy",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 303872,
+          "rows": 2,
+          "vocab": 151936
+        },
+        "variant": "vllm_logits_fp32_cast"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 607744,
+        "write_bytes": 1215488
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "sampling_source": "vllm_0_11_plain_greedy_bf16",
+          "source_component": "vllm_0_11_symbolic_plain_greedy",
+          "stage": "argmax",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "fp32",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 303872,
+          "rows": 2,
+          "vocab": 151936
+        },
+        "variant": "vllm_plain_greedy_sample"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 303870,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 1215488,
+        "write_bytes": 16
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "sampling_source": "vllm_0_11_plain_greedy_bf16",
+          "source_component": "vllm_0_11_symbolic_plain_greedy",
+          "stage": "output_int32",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "int64",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2,
+          "rows": 2,
+          "vocab": 151936
+        },
+        "variant": "vllm_plain_greedy_sample"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 16,
+        "write_bytes": 8
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_ids",
+          "tensor_parallel_rank": 1,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "int32",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 1,
+        "shape": {
+          "elements": 1024,
+          "hidden": 2560,
+          "rows": 1024
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 13312,
+        "read_bytes": 4096,
+        "write_bytes": 9216
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_output",
+          "tensor_parallel_rank": 1,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 1,
+        "shape": {
+          "elements": 2621440,
+          "hidden": 2560,
+          "rows": 1024
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 2621440,
+        "read_bytes": 5243904,
+        "write_bytes": 5242880
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_ids",
+          "tensor_parallel_rank": 0,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "int32",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 2,
+          "hidden": 2560,
+          "rows": 2
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 26,
+        "read_bytes": 8,
+        "write_bytes": 18
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "gather_factor": 1,
+          "index_bytes": 8,
+          "index_count": 2,
+          "index_select_source": "vllm_0_11_embedding",
+          "launch_policy": "analytical_launch",
+          "materialized_output": true,
+          "scattered": true,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "gather",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 5120,
+          "hidden": 2560,
+          "rows": 2,
+          "source_rows": 75968
+        },
+        "variant": "embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 10256,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_output",
+          "tensor_parallel_rank": 0,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 5120,
+          "hidden": 2560,
+          "rows": 2
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 5120,
+        "read_bytes": 10242,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 2560,
+          "rows": 2
+        },
+        "variant": "rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 15362,
+        "compute_reduction": 5118,
+        "compute_fma": 0,
+        "compute_sfu": 2,
+        "compute_alu": 0,
+        "read_bytes": 15360,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2560,
+          "m": 2,
+          "n": 3072
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 31457280,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 15738880,
+        "write_bytes": 12288
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "input_group_stride_elements": 3072,
+          "input_materialization": "grouped_strided_to_contiguous",
+          "input_outer_groups": 2,
+          "input_row_stride_elements": 128,
+          "input_rows_per_group": 16,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "operation": "copy",
+          "reads": 1,
+          "writes": 1,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "elementwise",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 4096
+        },
+        "variant": "elementwise"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 8192,
+        "write_bytes": 8192
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 128,
+          "rows": 32
+        },
+        "variant": "rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 12320,
+        "compute_reduction": 4064,
+        "compute_fma": 0,
+        "compute_sfu": 32,
+        "compute_alu": 0,
+        "read_bytes": 8448,
+        "write_bytes": 8192
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "input_group_stride_elements": 3072,
+          "input_materialization": "grouped_strided_to_contiguous",
+          "input_outer_groups": 2,
+          "input_row_stride_elements": 128,
+          "input_rows_per_group": 4,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "operation": "copy",
+          "reads": 1,
+          "writes": 1,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "elementwise",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 1024
+        },
+        "variant": "elementwise"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 2048,
+        "write_bytes": 2048
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 128,
+          "rows": 8
+        },
+        "variant": "rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 3080,
+        "compute_reduction": 1016,
+        "compute_fma": 0,
+        "compute_sfu": 8,
+        "compute_alu": 0,
+        "read_bytes": 2304,
+        "write_bytes": 2048
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_rope_program": "vllm_fused_rotary",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "rotary",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 5120,
+          "head_dim": 128,
+          "num_kv_heads": 4,
+          "num_query_heads": 16,
+          "seq_len": 2
+        },
+        "variant": "rotary"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 15360,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 10768,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "cache_head_layout": "nhd",
+          "cache_layout": "paged",
+          "cache_storage_matches_input": true,
+          "kv_cache_dtype": "auto",
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "slot_mapping_all_valid": true,
+          "slot_mapping_scope": "declared_logical_pool_not_native_physical_pages",
+          "source_input_layout": "unit_final_stride",
+          "vector_copy_base_alignment_bytes": 16,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "kv_update",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 1024,
+          "head_dim": 128,
+          "num_kv_heads": 4,
+          "seq_len": 2
+        },
+        "variant": "paged_kv_cache"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 4112,
+        "write_bytes": 4096
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "causal": true,
+          "fa_eff_mfrac": 1.0,
+          "fa_ksteps": null,
+          "graph_runtime_mode": "NONE",
+          "kv_dist": "uniform",
+          "kv_layout": "paged_varlen",
+          "kv_lens": [
+            513,
+            513
+          ],
+          "launch_policy": "analytical_launch",
+          "q_lens": [
+            1,
+            1
+          ],
+          "source_component": "symbolic_gqa_mathematical",
+          "source_model_execution_version": "vllm_0_11_0",
+          "source_output_rows": 2,
+          "split_policy": "serving",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "flash_attn",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "batch": 2,
+          "head_dim": 128,
+          "kv_len": 513,
+          "num_kv_heads": 4,
+          "num_query_heads": 16,
+          "q_len": 1
+        },
+        "variant": "decode"
+      },
+      "expected": {
+        "compute_tensor": 8404992,
+        "compute_vector": 53344,
+        "compute_reduction": 32832,
+        "compute_fma": 0,
+        "compute_sfu": 16416,
+        "compute_alu": 0,
+        "read_bytes": 2109440,
+        "write_bytes": 8192
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2048,
+          "m": 2,
+          "n": 2560
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 20971520,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 10493952,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "epsilon": 1e-06,
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "source_storage_profile": "vllm_c_cuda_0_11",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "norm",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "hidden": 2560,
+          "rows": 2
+        },
+        "variant": "add_rmsnorm"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 20482,
+        "compute_reduction": 5118,
+        "compute_fma": 0,
+        "compute_sfu": 2,
+        "compute_alu": 0,
+        "read_bytes": 25600,
+        "write_bytes": 20480
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 2560,
+          "m": 2,
+          "n": 9728
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 99614720,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 49817600,
+        "write_bytes": 38912
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "source_input_layout": "contiguous",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "activation",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 9728,
+          "intermediate": 4864,
+          "tok": 2
+        },
+        "variant": "silu"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 38912,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 19456,
+        "compute_alu": 0,
+        "read_bytes": 38912,
+        "write_bytes": 19456
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "a_layout": "row_major",
+          "b_layout": "row_major",
+          "c_layout": "row_major",
+          "epilogue": "none",
+          "has_bias": false,
+          "launch_policy": "analytical_launch",
+          "trans_a": false,
+          "trans_b": true,
+          "weight_dtype": "bf16",
+          "weight_group_size": 0,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "linear",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "b": 1,
+          "k": 4864,
+          "m": 2,
+          "n": 2560
+        },
+        "variant": "gemm"
+      },
+      "expected": {
+        "compute_tensor": 49807360,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 24923136,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "index_source": "query_start_loc_int32_to_int64",
+          "launch_policy": "analytical_launch",
+          "model_execution_version": "vllm_0_11_0",
+          "selected_indices": [
+            0,
+            1
+          ],
+          "source_component": "vllm_0_11_symbolic_logits_boundary",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "elements": 5120,
+          "hidden": 2560,
+          "rows": 2,
+          "source_rows": 2
+        },
+        "variant": "vllm_logits_row_select"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 0,
+        "read_bytes": 10256,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_ids",
+          "tensor_parallel_rank": 1,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "int32",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 1,
+        "shape": {
+          "elements": 2,
+          "hidden": 2560,
+          "rows": 2
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 26,
+        "read_bytes": 8,
+        "write_bytes": 18
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "launch_policy": "analytical_launch",
+          "mask_program": "vllm_0_11",
+          "source_component": "vllm_0_11_symbolic_masked_embedding",
+          "stage": "mask_output",
+          "tensor_parallel_rank": 1,
+          "tensor_parallel_size": 2,
+          "vocab_size": 151936,
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "vector",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 1,
+        "shape": {
+          "elements": 5120,
+          "hidden": 2560,
+          "rows": 2
+        },
+        "variant": "vllm_masked_embedding"
+      },
+      "expected": {
+        "compute_tensor": 0,
+        "compute_vector": 0,
+        "compute_reduction": 0,
+        "compute_fma": 0,
+        "compute_sfu": 0,
+        "compute_alu": 5120,
+        "read_bytes": 10242,
+        "write_bytes": 10240
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "causal": true,
+          "fa_eff_mfrac": 1.0,
+          "fa_ksteps": null,
+          "graph_runtime_mode": "NONE",
+          "kv_dist": "uniform",
+          "kv_layout": "paged_varlen",
+          "kv_lens": [
+            514,
+            514
+          ],
+          "launch_policy": "analytical_launch",
+          "q_lens": [
+            1,
+            1
+          ],
+          "source_component": "symbolic_gqa_mathematical",
+          "source_model_execution_version": "vllm_0_11_0",
+          "source_output_rows": 2,
+          "split_policy": "serving",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "flash_attn",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "batch": 2,
+          "head_dim": 128,
+          "kv_len": 514,
+          "num_kv_heads": 4,
+          "num_query_heads": 16,
+          "q_len": 1
+        },
+        "variant": "decode"
+      },
+      "expected": {
+        "compute_tensor": 8421376,
+        "compute_vector": 53440,
+        "compute_reduction": 32896,
+        "compute_fma": 0,
+        "compute_sfu": 16448,
+        "compute_alu": 0,
+        "read_bytes": 2113536,
+        "write_bytes": 8192
+      }
+    },
+    {
+      "source": {
+        "attributes": {
+          "causal": true,
+          "fa_eff_mfrac": 1.0,
+          "fa_ksteps": null,
+          "graph_runtime_mode": "NONE",
+          "kv_dist": "uniform",
+          "kv_layout": "paged_varlen",
+          "kv_lens": [
+            515,
+            515
+          ],
+          "launch_policy": "analytical_launch",
+          "q_lens": [
+            1,
+            1
+          ],
+          "source_component": "symbolic_gqa_mathematical",
+          "source_model_execution_version": "vllm_0_11_0",
+          "source_output_rows": 2,
+          "split_policy": "serving",
+          "symbolic_tensor_inputs": [
+            "input"
+          ]
+        },
+        "dtype": "bf16",
+        "kind": "flash_attn",
+        "node_id": "fixture",
+        "pool_name": "main",
+        "rank": 0,
+        "shape": {
+          "batch": 2,
+          "head_dim": 128,
+          "kv_len": 515,
+          "num_kv_heads": 4,
+          "num_query_heads": 16,
+          "q_len": 1
+        },
+        "variant": "decode"
+      },
+      "expected": {
+        "compute_tensor": 8437760,
+        "compute_vector": 53536,
+        "compute_reduction": 32960,
+        "compute_fma": 0,
+        "compute_sfu": 16480,
+        "compute_alu": 0,
+        "read_bytes": 2117632,
+        "write_bytes": 8192
+      }
+    }
+  ]
+}

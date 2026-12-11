@@ -1,0 +1,58 @@
+# Illustrative per-chiplet analytical scenario; no measured GPU calibration.
+hardware_id: chiplet_lower_compute
+clock_domains: {}
+components:
+- name: compute_tensor
+  count: 1
+  type: compute
+  role: compute_tensor
+  scope: shared
+  capacity_per_second: 60000000000000
+- name: compute_vector
+  count: 1
+  type: compute
+  role: compute_vector
+  scope: shared
+  capacity_per_second: 4000000000000
+- name: compute_reduction
+  count: 1
+  type: compute
+  role: compute_reduction
+  scope: shared
+  capacity_per_second: 2000000000000
+- name: compute_fma
+  count: 1
+  type: compute
+  role: compute_fma
+  scope: shared
+  capacity_per_second: 4000000000000
+- name: compute_sfu
+  count: 1
+  type: compute
+  role: compute_sfu
+  scope: shared
+  capacity_per_second: 500000000000
+- name: compute_alu
+  count: 1
+  type: compute
+  role: compute_alu
+  scope: shared
+  capacity_per_second: 2000000000000
+- name: dram
+  count: 1
+  type: memory
+  role: dram
+  scope: shared
+  capacity_per_second: 1200000000000
+  size_bytes: 8000000000
+resource_groups: []
+memory_subsystem: {}
+scheduling: {}
+interconnect: {}
+features:
+  kernel_memory_model: roofline
+  kernel_dtype: bf16
+  chiplet_model: dense_bf16_roofline_v1
+  parameter_source: illustrative_design_assumption_not_measured; per-chiplet aggregate
+    SI rates; dense BF16 FMA=2 operations; scalar rates mathematical ops/s
+  async_output_release: self

@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "scheduler_pools": [
+    {
+      "pool_name": "main",
+      "binding": {
+        "hardware_id": "chiplet_lower_memory_bandwidth",
+        "hardware_config_sha256": "e708c538ab5b18f1bd425d9be143947b82e0bc591bb73e802ddac6b2eaee7046",
+        "model_config_sha256": "8ba006f74fecfaaeb392872a60f4a480e7ec9860153d2e1b769ec81f9a147f8a",
+        "deployment": "colocated",
+        "worker_role": "colocated",
+        "tensor_parallel_size": 2,
+        "pipeline_parallel_size": 1,
+        "expert_parallel_size": 1,
+        "max_model_len": 1024,
+        "max_batched_tokens": 1024,
+        "max_requests": 2,
+        "kv_block_size_tokens": 16
+      },
+      "gpu_memory_utilization": {
+        "numerator": 9,
+        "denominator": 10,
+        "provenance": {
+          "source_kind": "runtime_configuration",
+          "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+          "source_sha256": null
+        }
+      },
+      "non_kv_reserves": [
+        {
+          "kind": "activation",
+          "bytes": 134217728,
+          "provenance": {
+            "source_kind": "runtime_configuration",
+            "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+            "source_sha256": null
+          }
+        },
+        {
+          "kind": "cuda_graph",
+          "bytes": 0,
+          "provenance": {
+            "source_kind": "runtime_configuration",
+            "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+            "source_sha256": null
+          }
+        },
+        {
+          "kind": "communication",
+          "bytes": 33554432,
+          "provenance": {
+            "source_kind": "runtime_configuration",
+            "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+            "source_sha256": null
+          }
+        },
+        {
+          "kind": "allocator",
+          "bytes": 67108864,
+          "provenance": {
+            "source_kind": "runtime_configuration",
+            "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+            "source_sha256": null
+          }
+        },
+        {
+          "kind": "fragmentation",
+          "bytes": 67108864,
+          "provenance": {
+            "source_kind": "runtime_configuration",
+            "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+            "source_sha256": null
+          }
+        },
+        {
+          "kind": "framework",
+          "bytes": 67108864,
+          "provenance": {
+            "source_kind": "runtime_configuration",
+            "source_reference": "explicit illustrative chiplet DSE assumption; no device measurement or complete runtime memory validation",
+            "source_sha256": null
+          }
+        }
+      ],
+      "reserve_scope": "assumed_uniform_across_pool_ranks_unverified",
+      "completeness_assertion": "reserves_inherited_unverified_not_complete_for_bound_runtime"
+    }
+  ]
+}

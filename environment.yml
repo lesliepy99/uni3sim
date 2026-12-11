@@ -1,0 +1,8 @@
+name: uni3sim
+channels:
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r requirements-reports.txt

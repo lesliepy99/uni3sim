@@ -4826,6 +4826,8 @@ def _target_fused_moe_specs(
 
 def _transfer_spec(node: WorkloadNode, hardware_id: str, *,
                    destination_hardware=None) -> KernelSpec:
+    from src.kernel.d2d import D2DParameters
+
     attributes = dict(node.attributes)
     if "bytes" not in attributes:
         raise ValueError(f"{node.kind.value} requires explicit bytes")
@@ -4848,6 +4850,8 @@ def _transfer_spec(node: WorkloadNode, hardware_id: str, *,
             backend=attributes["backend"],
             resource_id=attributes["resource_id"],
             backend_config_sha256=attributes["backend_config_sha256"],
+            d2d_parameters=(D2DParameters(**attributes["d2d_parameters"])
+                if "d2d_parameters" in attributes else None),
             partition_bytes=(tuple(attributes["partition_bytes"]) if "partition_bytes" in attributes else ()),
             participant_nic_ids=(tuple(attributes["participant_nic_ids"])
                 if "participant_nic_ids" in attributes else ()),
@@ -5051,6 +5055,11 @@ def _validate_collective_node(
         "topology": collective.topology,
         "resource_id": collective.resource_id,
     }
+    if collective.d2d_parameters is not None:
+        from dataclasses import asdict
+        expected["d2d_parameters"] = asdict(collective.d2d_parameters)
+    elif "d2d_parameters" in attributes:
+        raise ValueError("unexpected D2D parameters in a non-D2D collective")
     mismatched = {
         name: (attributes[name], value)
         for name, value in expected.items()
@@ -10015,6 +10024,9 @@ def lower_workload(
                     node, hardware_id, hardware)
         def build_specs():
             _require_source_lowering_contract(node)
+            if getattr(hardware, "chiplet_model", None) is not None and node.kind not in _COMMUNICATION_KINDS:
+                from .analytical_lowering import lower_analytical_node
+                return (lower_analytical_node(node, hardware),)
             if "source_dspark_standalone" in node.attributes or "source_v4_aux_capture" in node.attributes:
                 adapted = _dspark_typed_math_specs(node, hardware_id)
                 if adapted is not None:

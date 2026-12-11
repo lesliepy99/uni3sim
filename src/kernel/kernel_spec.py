@@ -4,6 +4,8 @@ These objects deliberately exclude profiler truth such as runtime kernel names,
 measured duration, and counters. Those belong to ``evaluation.kernel``.
 """
 
+from src.kernel.d2d import D2DParameters, validate_d2d_contract
+
 from dataclasses import dataclass, field, replace
 from enum import Enum
 import math
@@ -276,6 +278,7 @@ class PhysicalTransferConfig:
     # order. Unlike a per-rank uniform all-to-all extent, bytes is the sum
     # of all nonlocal matrix entries. Empty preserves the existing program.
     traffic_matrix_bytes: Tuple[Tuple[int, ...], ...] = ()
+    d2d_parameters: Optional["D2DParameters"] = None
 
     def __post_init__(self) -> None:
         if (self.destination_hardware_id is None) != (
@@ -426,6 +429,8 @@ class PhysicalTransferConfig:
                            for character in digest)):
                 raise ValueError(
                     "transfer backend_config_sha256 must be a lowercase SHA256")
+
+        validate_d2d_contract(self)
 
 
 def _immutable_mapping(values: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -6073,6 +6078,27 @@ class KernelSpec:
     unsupported_reason: Optional[str] = None
     l2_execution_context: L2ExecutionContext = field(
         default_factory=L2ExecutionContext)
+    # Explicit model selection; shape/variant retain the actual operator.
+    analytical_model: Optional[str] = None
+
+    def _validate_compute_header(self):
+        """Public compute invariants shared by all native/analytical models."""
+        kind = self.kind
+        if self.execution_support == "supported" and self.launch is None:
+            raise ValueError(
+                f"supported {kind.value} requires a complete LaunchConfig")
+        if (self.execution_support == "unsupported" and self.launch is not None
+                and self.unsupported_reason != "typed_service_unavailable"):
+            raise ValueError(
+                f"unsupported {kind.value} cannot contain LaunchConfig")
+        if self.transfer is not None:
+            raise ValueError(f"{kind.value} cannot contain transfer configuration")
+        if (self.dtype is None or not isinstance(self.dtype, str)
+                or not self.dtype.strip()):
+            raise ValueError(f"{kind.value} requires dtype")
+        if (self.variant is None or not isinstance(self.variant, str)
+                or not self.variant.strip()):
+            raise ValueError(f"{kind.value} requires variant")
 
     def validate_materialization_launch(self, hardware) -> None:
         """Validate source-selected gather geometry with its hardware input."""
@@ -6274,6 +6300,10 @@ class KernelSpec:
                     or self.launch.algorithm != "pytorch_2_8_sm90_moe_selected_weight_div"):
                 raise ValueError("router division binds only its typed-service-unavailable H200 launch")
 
+        from src.kernel.hardware_ids import is_chiplet_id
+        if is_chiplet_id(hardware_id) and kind is not KernelKind.COMMUNICATION and self.analytical_model is None:
+            raise ValueError("custom compute requires an explicit analytical model")
+
         compute_kinds = {
             KernelKind.GEMM,
             KernelKind.FLASH_ATTN,
@@ -6291,6 +6321,13 @@ class KernelSpec:
             KernelKind.KV_OFFLOAD,
         }
         if kind in compute_kinds:
+            self._validate_compute_header()
+        if self.analytical_model is not None:
+            if kind not in compute_kinds:
+                raise ValueError("analytical compute model cannot be attached to transfers")
+            from src.kernel.analytical.models import resolve_model
+            resolve_model(self.analytical_model).validate_spec(self)
+        elif kind in compute_kinds:
             if ((self.launch is not None and self.launch.algorithm in (
                     "h200_cublaslt129_bf16_external_aggregate_gemm",
                     "h200_cublaslt129_bf16_external_aggregate_reduce"))
@@ -6312,21 +6349,6 @@ class KernelSpec:
             if (self.hardware_id == "nvidia_rtx_pro_5500"
                     and (self.launch is not None or self.execution_support != "unsupported")):
                 raise ValueError("RTX PRO 5500 parameter scenario requires unbound mathematical execution")
-            if self.execution_support == "supported" and self.launch is None:
-                raise ValueError(
-                    f"supported {kind.value} requires a complete LaunchConfig")
-            if (self.execution_support == "unsupported" and self.launch is not None
-                    and self.unsupported_reason != "typed_service_unavailable"):
-                raise ValueError(
-                    f"unsupported {kind.value} cannot contain LaunchConfig")
-            if self.transfer is not None:
-                raise ValueError(f"{kind.value} cannot contain transfer configuration")
-            if (self.dtype is None or not isinstance(self.dtype, str)
-                    or not self.dtype.strip()):
-                raise ValueError(f"{kind.value} requires dtype")
-            if (self.variant is None or not isinstance(self.variant, str)
-                    or not self.variant.strip()):
-                raise ValueError(f"{kind.value} requires variant")
             normalized_variant = self.variant.strip().lower()
             if (normalized_variant == "projected_attention_path"
                     and (self.hardware_id != "nvidia_h200" or self.execution_support != "unsupported"
@@ -7242,10 +7264,10 @@ class KernelSpec:
                     raise ValueError(
                         f"{operation} COMMUNICATION does not accept reduction")
                 if self.transfer.backend not in (
-                        "analytical_roofline_v1", "protobridge"):
+                        "analytical_roofline_v1", "protobridge", "analytical_d2d_v1"):
                     raise ValueError(
-                        "COMMUNICATION backend must be "
-                        "analytical_roofline_v1 or protobridge")
+                        "COMMUNICATION backend must be analytical_roofline_v1, "
+                        "protobridge or analytical_d2d_v1")
                 if self.transfer.backend == "analytical_roofline_v1":
                     if (self.transfer.link not in ("nvlink", "metaxlink", "hccs", "infiniband", "roce")
                             and not (self.transfer.link == "pcie" and self.transfer.traffic_matrix_bytes)):
@@ -7267,6 +7289,8 @@ class KernelSpec:
                         raise ValueError(
                             "analytical Roofline COMMUNICATION does not accept "
                             "backend_config_sha256")
+                elif self.transfer.backend == "analytical_d2d_v1":
+                    validate_d2d_contract(self.transfer)
                 elif self.transfer.backend == "protobridge":
                     if self.transfer.link not in (
                             "nvlink", "metaxlink", "hccs", "infiniband"):

@@ -178,6 +178,21 @@ class CommunicationPredictor(KernelPredictor):
         backend = kernel.transfer.backend
         if backend == "analytical_roofline_v1":
             return self._analytical_roofline(kernel, hardware)
+        elif backend == "analytical_d2d_v1":
+            from src.kernel.d2d import ring_service_ns
+            transfer = kernel.transfer
+            # Consume the same source-derived payload as existing backends.
+            from src.kernel.memory_communication import has_communication_source
+            payload = transfer.bytes
+            if has_communication_source(kernel):
+                from src.kernel.memory_access_builder import communication_memory_access_program
+                from src.kernel.memory_path_solver import collective_source_work
+                payload, ranks, operation = collective_source_work(
+                    communication_memory_access_program(kernel, hardware))
+                if ranks != 2 or operation != transfer.operation or payload != transfer.bytes:
+                    raise ValueError("D2D source payload/participants disagree with the declared collective")
+            return prediction_from_ns(ring_service_ns(
+                transfer.operation, payload, transfer.d2d_parameters), "communication")
         elif backend == "protobridge":
             return predict_protobridge(kernel, hardware)
         else:
